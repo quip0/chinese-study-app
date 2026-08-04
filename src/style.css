@@ -1,0 +1,283 @@
+/* gruvbox-hard, matching Quip IDE and Drive so the three apps sit together. */
+:root {
+  --bg: #1d2021;
+  --bg2: #282828;
+  --bg3: #3c3836;
+  --bg4: #504945;
+  --border: #3c3836;
+  --fg: #ebdbb2;
+  --fg2: #bdae93;
+  --dim: #928374;
+  --accent: #fabd2f;
+  --known: #b8bb26;
+  --learning: #fabd2f;
+  --unknown: #504945;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+/* ---------- title bar ---------- */
+
+#titlebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 38px;
+  flex: none;
+  /* Clear the traffic lights that hiddenInset leaves floating over us. */
+  padding: 0 10px 0 78px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+
+#apptitle { color: var(--dim); letter-spacing: 0.04em; }
+#headline { color: var(--fg2); font-variant-numeric: tabular-nums; }
+#spacer { flex: 1; }
+
+button { font: inherit; color: inherit; background: none; border: none; cursor: default; }
+
+.ghost {
+  -webkit-app-region: no-drag;
+  padding: 3px 9px;
+  border-radius: 5px;
+  color: var(--dim);
+  border: 1px solid transparent;
+}
+.ghost:hover { color: var(--fg); background: var(--bg2); border-color: var(--border); }
+
+/* ---------- summary ---------- */
+
+#summary {
+  flex: none;
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+#overall { flex: 1 1 0; min-width: 220px; }
+
+.bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--unknown);
+}
+.bar.big { height: 12px; border-radius: 6px; }
+.bar .known { background: var(--known); }
+.bar .learning { background: var(--learning); }
+/* The two spans sit side by side, so widths are independent percentages of the
+   whole — known first, learning stacked immediately after it. */
+.bar span { display: block; flex: none; height: 100%; transition: width 120ms ease-out; }
+
+#overall-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.key { display: flex; align-items: center; gap: 5px; }
+.sw { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.sw.s-known { background: var(--known); }
+.sw.s-learning { background: var(--learning); }
+.sw.s-unknown { background: var(--unknown); }
+
+#bands { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+.band { display: flex; align-items: center; gap: 10px; }
+.band-label { width: 74px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.band .bar { flex: 1; }
+.band-num { width: 74px; text-align: right; color: var(--fg2); font-variant-numeric: tabular-nums; }
+
+/* ---------- toolbar ---------- */
+
+#toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+#filters { display: flex; gap: 2px; background: var(--bg2); border-radius: 6px; padding: 2px; }
+#filters button {
+  padding: 3px 10px;
+  border-radius: 4px;
+  color: var(--dim);
+}
+#filters button:hover { color: var(--fg); }
+#filters button.on { background: var(--bg4); color: var(--fg); }
+
+#search {
+  flex: 1;
+  max-width: 340px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--fg);
+  font: inherit;
+  user-select: text;
+}
+#search::placeholder { color: var(--dim); }
+#search:focus { outline: none; border-color: var(--bg4); }
+#search::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.5); }
+
+#script { display: flex; gap: 2px; background: var(--bg2); border-radius: 6px; padding: 2px; }
+#script button {
+  padding: 3px 10px;
+  border-radius: 4px;
+  color: var(--dim);
+  font-family: "PingFang SC", "PingFang TC", "Hiragino Sans GB", sans-serif;
+  font-size: 13px;
+  line-height: 1.15;
+}
+#script button:hover { color: var(--fg); }
+#script button.on { background: var(--bg4); color: var(--accent); }
+
+#count { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+/* ---------- grid + detail ---------- */
+
+#content { flex: 1; display: flex; min-height: 0; }
+
+#grid {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+  display: grid;
+  /* Cells size themselves, so the row length follows the window width. */
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: 4px;
+  align-content: start;
+}
+#grid:focus { outline: none; }
+
+/* Simplified and traditional have different regional glyph shapes for some
+   shared codepoints (骨, 直, 者). Switching the font stack with the toggle gets
+   the right ones rather than SC forms wearing traditional clothes. */
+body.trad .cell, body.trad .glyph, body.trad .d-other {
+  font-family: "PingFang TC", "Hiragino Sans CNS", "Heiti TC", sans-serif;
+}
+
+.cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  font-size: 21px;
+  line-height: 1;
+  border: 1px solid transparent;
+  transition: background-color 100ms, color 100ms;
+}
+
+.cell.s-unknown { background: var(--bg2); color: var(--dim); }
+.cell.s-learning { background: color-mix(in srgb, var(--learning) 22%, var(--bg2)); color: var(--learning); }
+.cell.s-known { background: color-mix(in srgb, var(--known) 24%, var(--bg2)); color: var(--known); }
+
+.cell:hover { border-color: var(--bg4); }
+.cell.sel { border-color: var(--accent); }
+.cell.cursor { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+#detail {
+  flex: none;
+  width: 240px;
+  border-left: 1px solid var(--border);
+  padding: 18px 16px;
+  overflow-y: auto;
+  background: var(--bg2);
+}
+
+.glyph {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  font-size: 92px;
+  line-height: 1.1;
+  text-align: center;
+  user-select: text;
+}
+.glyph.s-unknown { color: var(--fg); }
+.glyph.s-learning { color: var(--learning); }
+.glyph.s-known { color: var(--known); }
+
+.d-other {
+  text-align: center;
+  margin-top: 6px;
+  color: var(--dim);
+  font-family: "PingFang SC", "PingFang TC", "Hiragino Sans GB", sans-serif;
+  font-size: 14px;
+  user-select: text;
+}
+
+.d-pinyin {
+  text-align: center;
+  font-size: 16px;
+  color: var(--accent);
+  margin-top: 4px;
+  user-select: text;
+}
+.d-def {
+  text-align: center;
+  color: var(--fg2);
+  line-height: 1.45;
+  margin: 10px 0 16px;
+  user-select: text;
+}
+
+#detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+#detail dt { color: var(--dim); }
+#detail dd { text-align: right; color: var(--fg2); font-variant-numeric: tabular-nums; }
+
+.d-actions { display: flex; gap: 4px; margin-top: 16px; }
+.mark {
+  flex: 1;
+  padding: 5px 0;
+  border-radius: 5px;
+  background: var(--bg3);
+  color: var(--dim);
+  border: 1px solid transparent;
+}
+.mark:hover { color: var(--fg); }
+.mark.on.s-known { background: var(--known); color: var(--bg); }
+.mark.on.s-learning { background: var(--learning); color: var(--bg); }
+.mark.on.s-unknown { background: var(--bg4); color: var(--fg); }
+
+/* ---------- status bar ---------- */
+
+#statusbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 26px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 11px;
+}
+#selinfo { color: var(--accent); font-variant-numeric: tabular-nums; }
+#hints { margin-left: auto; }
+#hints b { color: var(--fg2); font-weight: 600; }
