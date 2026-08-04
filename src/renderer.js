@@ -45,12 +45,73 @@ function applyScriptChrome() {
 function setScript(next) {
   if (next === script) return;
   script = next;
-  window.cstudy.setScript(script);
+  window.cstudy.setPrefs({ script });
   applyScriptChrome();
   // Only the glyphs change — status, order and filtering are script-agnostic,
   // so repaint the text in place rather than rebuilding the grid.
   for (let i = 0; i < cells.length; i++) cells[i].textContent = glyphOf(view[i]);
   renderDetail();
+}
+
+// ---------- audio ----------
+//
+// Pronunciation comes from the macOS voices Chromium exposes through
+// speechSynthesis. Every Chinese voice on this machine reports localService,
+// so this stays offline and needs no bundled audio.
+//
+// Caveat worth knowing: the engine is given the character, not our pinyin, so
+// for a 多音字 read in isolation it picks its own reading — 发 may come out fā
+// (send) when the panel shows the hair sense. Speaking the character is still
+// the better trade: pinyin text gets read as letters, and the character is what
+// carries tone and any context the engine does use.
+
+// Voices macOS names the same way in both regions; these are the clearest of
+// the defaults. Anything else in the right language is an acceptable fallback.
+const PREFERRED = { 'zh-CN': ['Tingting', 'Sinji'], 'zh-TW': ['Meijia'] };
+
+let voices = [];
+let autoplay = false;
+
+const langFor = () => (script === 'traditional' ? 'zh-TW' : 'zh-CN');
+
+function loadVoices() {
+  try { voices = window.speechSynthesis.getVoices() || []; } catch { voices = []; }
+}
+
+function pickVoice() {
+  const lang = langFor();
+  // Some platforms report zh_CN with an underscore.
+  const inLang = voices.filter(v => v.lang && v.lang.replace('_', '-') === lang);
+  for (const name of PREFERRED[lang] || []) {
+    const hit = inLang.find(v => v.name === name);
+    if (hit) return hit;
+  }
+  return inLang[0] || voices.find(v => /^zh/i.test(v.lang || '')) || null;
+}
+
+function speak(c) {
+  if (!c || !window.speechSynthesis) return;
+  if (!voices.length) loadVoices();
+  const voice = pickVoice();
+  if (!voice) return;                 // no Chinese voice installed; stay silent
+  // Arrow-key navigation outruns playback, so drop whatever is still speaking
+  // rather than queueing a backlog behind the cursor.
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(glyphOf(c));
+  u.voice = voice;
+  u.lang = voice.lang;
+  u.rate = 0.9;                       // single syllables go by fast at 1.0
+  window.speechSynthesis.speak(u);
+}
+
+const speakCursor = () => { if (cursor !== null) speak(view[cursor]); };
+
+function setAutoplay(on) {
+  autoplay = on;
+  const b = $('autoplay');
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  if (!on) window.speechSynthesis?.cancel();
 }
 
 // ---------- selection ----------
@@ -74,6 +135,8 @@ function setCursor(i, extend) {
   cells[cursor]?.scrollIntoView({ block: 'nearest' });
   renderDetail();
   renderSelInfo();
+  // Only the moving end is spoken, so extending a range doesn't read it aloud.
+  if (autoplay) speak(view[cursor]);
 }
 
 function paintSelection() {
@@ -260,6 +323,8 @@ function renderDetail() {
   const glyph = document.createElement('div');
   glyph.className = `glyph s-${s}`;
   glyph.textContent = glyphOf(c);
+  glyph.title = 'Play pronunciation (S)';
+  glyph.addEventListener('click', () => speak(c));
   panel.appendChild(glyph);
 
   // Show the counterpart form under the glyph, so the character's other script
@@ -352,6 +417,12 @@ $('script').addEventListener('click', e => {
   if (b) setScript(b.dataset.script);
 });
 
+$('autoplay').addEventListener('click', () => {
+  setAutoplay(!autoplay);
+  window.cstudy.setPrefs({ autoplay });
+  if (autoplay) speakCursor();          // confirm it's on by actually speaking
+});
+
 window.cstudy.onToggleScript(() => {
   setScript(script === 'simplified' ? 'traditional' : 'simplified');
 });
@@ -409,6 +480,14 @@ document.addEventListener('keydown', e => {
   if (e.key === '2') { e.preventDefault(); mark('learning'); return; }
   if (e.key === '3') { e.preventDefault(); mark('known'); return; }
   if (e.key === ' ') { e.preventDefault(); cycle(); return; }
+  if (e.key === 's' || e.key === 'S') { e.preventDefault(); speakCursor(); return; }
+  if (e.key === 'a' || e.key === 'A') {
+    e.preventDefault();
+    setAutoplay(!autoplay);
+    window.cstudy.setPrefs({ autoplay });
+    if (autoplay) speakCursor();
+    return;
+  }
 
   if (cursor === null) {
     if (view.length && e.key.startsWith('Arrow')) { e.preventDefault(); setCursor(0, false); }
@@ -443,8 +522,15 @@ document.addEventListener('keydown', e => {
   chars = data.characters;
   progress = data.progress || {};
 
-  if (data.script === 'traditional' || data.script === 'simplified') script = data.script;
+  const prefs = data.prefs || {};
+  if (prefs.script === 'traditional' || prefs.script === 'simplified') script = prefs.script;
   applyScriptChrome();
+  setAutoplay(prefs.autoplay === true);
+
+  // getVoices() is empty until the platform list arrives, and the event fires
+  // once — so prime it now and refresh whenever Chromium says it changed.
+  loadVoices();
+  if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadVoices;
 
   renderGrid();
   renderSummary();

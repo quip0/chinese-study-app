@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('cstudy', {
   load: () => ipcRenderer.invoke('load'),
   setStatus: (chars, status) => ipcRenderer.invoke('set-status', chars, status),
-  setScript: script => ipcRenderer.invoke('set-script', script),
+  setPrefs: patch => ipcRenderer.invoke('set-prefs', patch),
   exportProgress: () => ipcRenderer.invoke('export'),
   importProgress: () => ipcRenderer.invoke('import'),
   // Fired when the File menu (rather than a toolbar button) replaces progress.

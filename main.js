@@ -26,13 +26,24 @@ let progress = {};
 // carry them along. Not stored in the renderer's localStorage: Chromium treats
 // file:// as an opaque origin and drops its localStorage between sessions, so
 // the setting silently reverted on every restart.
-let prefs = { script: 'simplified' };
+let prefs = { script: 'simplified', autoplay: false };
+
+// One validator per preference, so a hand-edited or stale prefs.json can only
+// ever be ignored — never adopted as a bad value.
+const PREF_OK = {
+  script: v => v === 'simplified' || v === 'traditional',
+  autoplay: v => typeof v === 'boolean',
+};
+
+function mergePrefs(patch) {
+  if (!patch || typeof patch !== 'object') return;
+  for (const [k, v] of Object.entries(patch)) {
+    if (PREF_OK[k] && PREF_OK[k](v)) prefs[k] = v;
+  }
+}
 
 function loadPrefs() {
-  try {
-    const p = JSON.parse(fs.readFileSync(PREFS(), 'utf8'));
-    if (p && (p.script === 'simplified' || p.script === 'traditional')) prefs.script = p.script;
-  } catch {}
+  try { mergePrefs(JSON.parse(fs.readFileSync(PREFS(), 'utf8'))); } catch {}
 }
 
 function savePrefs() {
@@ -107,14 +118,13 @@ const VALID = new Set(['unknown', 'learning', 'known']);
 ipcMain.handle('load', () => ({
   characters: JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'characters.json'), 'utf8')),
   progress,
-  script: prefs.script,
+  prefs,
 }));
 
-ipcMain.handle('set-script', (_e, script) => {
-  if (script !== 'simplified' && script !== 'traditional') return prefs.script;
-  prefs.script = script;
+ipcMain.handle('set-prefs', (_e, patch) => {
+  mergePrefs(patch);
   savePrefs();
-  return prefs.script;
+  return prefs;
 });
 
 // A single edit covers a whole selection, so the renderer sends the char list

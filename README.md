@@ -44,10 +44,12 @@ Two wrinkles the UI handles rather than hides:
   so the toggle switches the font stack to `PingFang TC` as well — otherwise
   you get SC letterforms wearing traditional clothes.
 
-The preference is remembered in `prefs.json` beside your progress. It is
-deliberately *not* in the renderer's `localStorage`: Chromium treats `file://`
-as an opaque origin and drops its `localStorage` between sessions, so the
-setting silently reverted on every restart.
+The preference is remembered in `prefs.json` beside your progress, along with
+the autoplay setting. View preferences are deliberately *not* kept in the
+renderer's `localStorage`: Chromium treats `file://` as an opaque origin and
+drops its `localStorage` between sessions, so the setting silently reverted on
+every restart. Each preference has its own validator in `main.js`, so a
+hand-edited `prefs.json` can only ever be ignored, never adopted as a bad value.
 
 ## Marking
 
@@ -64,6 +66,8 @@ character at a time — useful when you already know the first few hundred.
 | space, double-click | cycle the selection's status |
 | `/` | jump to search |
 | ⌘T | toggle simplified / traditional |
+| `s` | speak the character under the cursor |
+| `a` | toggle autoplay |
 | esc | collapse the selection (in search: clear it) |
 
 The `1`/`2`/`3` keys are bound in the renderer rather than as menu
@@ -72,6 +76,30 @@ element sees the key, so bare digits would be swallowed while typing in the
 search box.
 
 Searching is tone-insensitive: `cun` finds `cǔn`.
+
+## Audio
+
+Press `s`, or click the big glyph, to hear the character. `a` (or the **auto**
+button) toggles autoplay, which speaks each character as the selection moves —
+useful for going down a band with the arrow keys.
+
+Pronunciation uses the macOS voices Chromium exposes through `speechSynthesis`.
+There is no bundled audio and no network call: all 18 Chinese voices on a stock
+macOS install report `localService`. The voice follows the script toggle —
+Tingting (zh-CN) for simplified, Meijia (zh-TW) for traditional — falling back
+to any voice in the right language, then any Chinese voice at all. With none
+installed the app simply stays silent rather than erroring.
+
+One limitation worth knowing: the engine is handed the **character**, not the
+pinyin in the panel. For a 多音字 read in isolation it picks its own reading, so
+`发` may come out `fā` (to send) while the panel shows the hair sense. Feeding
+it pinyin instead is worse — the engine reads that as letters — so the
+character wins. If this becomes annoying, the fix is a set of per-syllable
+recordings keyed by pinyin: all 1057 distinct readings in the data are single
+syllables, so roughly 1057 files would cover all 3000 characters exactly.
+
+Autoplay speaks only the *moving* end of a selection, so extending a range with
+⇧arrows doesn't read the whole range aloud.
 
 ## Where progress is stored
 

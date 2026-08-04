@@ -150,6 +150,16 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 #script button:hover { color: var(--fg); }
 #script button.on { background: var(--bg4); color: var(--accent); }
 
+.toggle {
+  padding: 4px 11px;
+  border-radius: 6px;
+  background: var(--bg2);
+  color: var(--dim);
+  border: 1px solid transparent;
+}
+.toggle:hover { color: var(--fg); }
+.toggle.on { background: var(--bg4); color: var(--accent); border-color: var(--bg4); }
+
 #count { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
 
 /* ---------- grid + detail ---------- */
@@ -212,7 +222,12 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
   line-height: 1.1;
   text-align: center;
   user-select: text;
+  border-radius: 8px;
+  transition: background-color 100ms;
 }
+/* Clicking the glyph speaks it, so give it some affordance. */
+.glyph:hover { background: var(--bg3); }
+.glyph:active { background: var(--bg4); }
 .glyph.s-unknown { color: var(--fg); }
 .glyph.s-learning { color: var(--learning); }
 .glyph.s-known { color: var(--known); }
