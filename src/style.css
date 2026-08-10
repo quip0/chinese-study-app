@@ -1,4 +1,4 @@
-/* gruvbox-hard, matching Quip IDE and Drive so the three apps sit together. */
+/* gruvbox-hard, matching Quip IDE and Drive so the apps sit together. */
 :root {
   --bg: #1d2021;
   --bg2: #282828;
@@ -12,6 +12,14 @@
   --known: #b8bb26;
   --learning: #fabd2f;
   --unknown: #504945;
+
+  /* Per-language display faces. Simplified and traditional Chinese have
+     different regional glyph shapes for some shared codepoints (骨, 直, 者), and
+     Japanese has its own again, so each script names its own stack rather than
+     letting one of them wear another's clothes. */
+  --han-sc: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  --han-tc: "PingFang TC", "Hiragino Sans CNS", "Heiti TC", sans-serif;
+  --han-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -56,6 +64,28 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   border: 1px solid transparent;
 }
 .ghost:hover { color: var(--fg); background: var(--bg2); border-color: var(--border); }
+
+/* ---------- language tabs ---------- */
+
+#decks {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--bg2);
+  -webkit-app-region: no-drag;
+}
+#decks button {
+  padding: 3px 11px;
+  border-radius: 4px;
+  color: var(--dim);
+  line-height: 1.3;
+}
+#decks button:hover { color: var(--fg); }
+#decks button.on { background: var(--bg4); color: var(--fg); }
+/* Each tab is written in the language it selects, so each needs its own face. */
+#decks button[data-deck="zh"] { font-family: var(--han-sc); }
+#decks button[data-deck="ja"] { font-family: var(--han-jp); }
 
 /* ---------- summary ---------- */
 
@@ -143,7 +173,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   padding: 3px 10px;
   border-radius: 4px;
   color: var(--dim);
-  font-family: "PingFang SC", "PingFang TC", "Hiragino Sans GB", sans-serif;
+  font-family: var(--han-sc);
   font-size: 13px;
   line-height: 1.15;
 }
@@ -160,30 +190,32 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .toggle:hover { color: var(--fg); }
 .toggle.on { background: var(--bg4); color: var(--accent); border-color: var(--bg4); }
 
+/* A hidden toolbar control still participates in flex layout unless told
+   otherwise, leaving a gap where the other languages' controls would be. */
+[hidden] { display: none !important; }
+
 #count { margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; }
 
-/* ---------- grid + detail ---------- */
+/* ---------- items ---------- */
 
 #content { flex: 1; display: flex; min-height: 0; }
 
-#grid {
+#items {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
   padding: 14px 16px 20px;
+}
+#items:focus { outline: none; }
+
+/* ---------- grid layout (Chinese) ---------- */
+
+#items.grid {
   display: grid;
   /* Cells size themselves, so the row length follows the window width. */
   grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   gap: 4px;
   align-content: start;
-}
-#grid:focus { outline: none; }
-
-/* Simplified and traditional have different regional glyph shapes for some
-   shared codepoints (骨, 直, 者). Switching the font stack with the toggle gets
-   the right ones rather than SC forms wearing traditional clothes. */
-body.trad .cell, body.trad .glyph, body.trad .d-other {
-  font-family: "PingFang TC", "Hiragino Sans CNS", "Heiti TC", sans-serif;
 }
 
 .cell {
@@ -192,12 +224,13 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
   align-items: center;
   justify-content: center;
   border-radius: 5px;
-  font-family: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  font-family: var(--han-sc);
   font-size: 21px;
   line-height: 1;
   border: 1px solid transparent;
   transition: background-color 100ms, color 100ms;
 }
+body.trad .cell { font-family: var(--han-tc); }
 
 .cell.s-unknown { background: var(--bg2); color: var(--dim); }
 .cell.s-learning { background: color-mix(in srgb, var(--learning) 22%, var(--bg2)); color: var(--learning); }
@@ -206,6 +239,94 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
 .cell:hover { border-color: var(--bg4); }
 .cell.sel { border-color: var(--accent); }
 .cell.cursor { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+/* ---------- list layout (French, Japanese) ---------- */
+/*
+   French words and Japanese words are the wrong shape for a grid of squares —
+   they are of wildly different lengths and carry a reading and a gloss that
+   only mean anything next to them. So they get a row each.
+*/
+
+#items.list { display: flex; flex-direction: column; gap: 1px; padding-top: 8px; }
+
+.row {
+  display: grid;
+  grid-template-columns: 42px minmax(88px, 200px) 74px minmax(72px, 150px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 5px 10px;
+  border-radius: 5px;
+  text-align: left;
+  border: 1px solid transparent;
+  /* 3000 rows of five columns is a lot of layout to do up front; this lets
+     Chromium skip the ones that are scrolled out of sight, and `auto` makes it
+     remember each row's real height once measured. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 27px;
+}
+
+.r-rank { color: var(--bg4); font-variant-numeric: tabular-nums; text-align: right; }
+.r-word { font-size: 14px; color: var(--fg); overflow-wrap: anywhere; }
+.r-pos { color: var(--dim); font-style: italic; }
+.r-reading { color: var(--accent); overflow-wrap: anywhere; }
+.r-def {
+  color: var(--fg2);
+  /* One line per row keeps the list scannable; the full text is in the title
+     attribute and in the detail panel. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row.s-unknown { background: var(--bg2); }
+.row.s-learning { background: color-mix(in srgb, var(--learning) 15%, var(--bg2)); }
+.row.s-learning .r-word { color: var(--learning); }
+.row.s-known { background: color-mix(in srgb, var(--known) 15%, var(--bg2)); }
+.row.s-known .r-word { color: var(--known); }
+
+.row:hover { border-color: var(--bg4); }
+.row.sel { border-color: var(--accent); }
+.row.cursor { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+body[data-deck="ja"] .r-word, body[data-deck="ja"] .r-reading { font-family: var(--han-jp); }
+body[data-deck="ja"] .r-word { font-size: 16px; }
+/* Japanese rows are taller than French ones, and taller again with furigana. */
+body[data-deck="ja"] .row { contain-intrinsic-size: auto 30px; }
+body[data-deck="ja"][data-furigana="hard"] .row,
+body[data-deck="ja"][data-furigana="all"] .row { contain-intrinsic-size: auto 40px; }
+
+/* ---------- furigana ---------- */
+/*
+   Every kanji run carries its <rt> whether or not the current mode shows it, so
+   switching modes is the rule below rather than a rebuild of 3000 rows.
+   Hiding one has to be `display: none`: a reading is usually wider than the
+   kanji it sits over, and merely making it invisible still lets it push the
+   word apart — 植物 rendered as 植 物 in `hard` mode, where neither reading
+   shows.
+
+   Collapsing them instead means a word with a hard kanji is taller than one
+   without, so the word column reserves the annotation line for every row and
+   hangs the text from its bottom. The rows then keep one height and one
+   baseline in every mode, and only the ink changes.
+*/
+
+ruby { ruby-position: over; }
+rt {
+  font-size: 9px;
+  color: var(--dim);
+  font-weight: 400;
+  user-select: none;
+}
+body[data-furigana="off"] rt { display: none; }
+body[data-furigana="hard"] rt:not(.hard) { display: none; }
+.row.s-learning rt.hard, .row.s-known rt.hard { color: var(--fg2); }
+
+body[data-deck="ja"] .row { align-items: end; }
+body[data-deck="ja"] .r-word { display: flex; align-items: flex-end; }
+body[data-deck="ja"][data-furigana="hard"] .r-word,
+body[data-deck="ja"][data-furigana="all"] .r-word { min-height: 30px; }
+
+/* ---------- detail ---------- */
 
 #detail {
   flex: none;
@@ -217,7 +338,7 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
 }
 
 .glyph {
-  font-family: "PingFang SC", "Hiragino Sans GB", "Heiti SC", sans-serif;
+  font-family: var(--han-sc);
   font-size: 92px;
   line-height: 1.1;
   text-align: center;
@@ -225,6 +346,12 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
   border-radius: 8px;
   transition: background-color 100ms;
 }
+body.trad .glyph { font-family: var(--han-tc); }
+/* A whole word, not one character: it has to fit the panel's width. */
+.glyph.word { font-size: 34px; line-height: 1.25; overflow-wrap: anywhere; }
+.glyph.jp-glyph { font-family: var(--han-jp); font-size: 40px; line-height: 1.35; overflow-wrap: anywhere; }
+.glyph.jp-glyph rt { font-size: 12px; }
+
 /* Clicking the glyph speaks it, so give it some affordance. */
 .glyph:hover { background: var(--bg3); }
 .glyph:active { background: var(--bg4); }
@@ -236,18 +363,22 @@ body.trad .cell, body.trad .glyph, body.trad .d-other {
   text-align: center;
   margin-top: 6px;
   color: var(--dim);
-  font-family: "PingFang SC", "PingFang TC", "Hiragino Sans GB", sans-serif;
+  font-family: var(--han-sc);
   font-size: 14px;
   user-select: text;
 }
+body.trad .d-other { font-family: var(--han-tc); }
 
-.d-pinyin {
+.d-reading {
   text-align: center;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--accent);
-  margin-top: 4px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
   user-select: text;
 }
+body[data-deck="ja"] .d-reading { font-family: var(--han-jp); }
+
 .d-def {
   text-align: center;
   color: var(--fg2);

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'">
-  <title>CStudy</title>
+  <title>Lang</title>
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
   <header id="titlebar">
-    <span id="apptitle">cstudy</span>
+    <span id="apptitle">lang</span>
+    <nav id="decks" role="tablist" aria-label="Language"></nav>
     <span id="headline"></span>
     <span id="spacer"></span>
     <button id="import" class="ghost" title="Merge a progress file into this one">import</button>
@@ -30,25 +31,27 @@
       <button data-filter="learning">learning</button>
       <button data-filter="known">known</button>
     </div>
-    <input id="search" type="search" placeholder="search character, pinyin, or meaning" autocomplete="off" spellcheck="false">
+    <input id="search" type="search" placeholder="search" autocomplete="off" spellcheck="false">
     <div id="script" role="group" aria-label="Character script">
       <button data-script="simplified" class="on" title="Show simplified forms (⌘T)">简</button>
       <button data-script="traditional" title="Show traditional forms (⌘T)">繁</button>
     </div>
-    <button id="autoplay" class="toggle" aria-pressed="false" title="Speak each character as the selection moves (A)">auto</button>
+    <button id="furigana" class="toggle" title="Show furigana on no kanji, difficult kanji, or all kanji (F)"></button>
+    <button id="autoplay" class="toggle" aria-pressed="false" title="Speak each item as the selection moves (A)">auto</button>
     <span id="count"></span>
   </nav>
 
   <div id="content">
-    <main id="grid" tabindex="0" aria-label="Characters in frequency order"></main>
+    <main id="items" tabindex="0"></main>
     <aside id="detail" hidden></aside>
   </div>
 
   <footer id="statusbar">
     <span id="selinfo"></span>
-    <span id="hints"><b>1</b> unknown &nbsp; <b>2</b> learning &nbsp; <b>3</b> known &nbsp; <b>space</b> cycle &nbsp; <b>⇧click</b> range &nbsp; <b>/</b> search &nbsp; <b>⌘T</b> 简/繁 &nbsp; <b>S</b> say &nbsp; <b>A</b> auto</span>
+    <span id="hints"><b>1</b> unknown &nbsp; <b>2</b> learning &nbsp; <b>3</b> known &nbsp; <b>space</b> cycle &nbsp; <b>⇧click</b> range &nbsp; <b>/</b> search &nbsp; <b>⌘1–3</b> language &nbsp; <b>S</b> say &nbsp; <b>A</b> auto</span>
   </footer>
 
+  <script src="src/decks.js"></script>
   <script src="src/renderer.js"></script>
 </body>
 </html>

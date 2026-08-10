@@ -1,22 +1,28 @@
-// Launcher stub for ~/Applications/CStudy.app.
+// Launcher stub for ~/Applications/Lang.app.
 //
 // This must be a real compiled binary, not a shell script: macOS TCC attributes
 // Desktop-folder access to the executing binary, and a /bin/bash launcher gets
 // silently denied (the app just never starts). A binary with its own bundle id
-// gets attributed to com.quipo.cstudy.launcher and prompts properly instead.
+// gets attributed to com.quipo.lang.launcher and prompts properly instead.
 //
-// Recompile with scripts/make-app.js after changing PROJ.
+// PROJ — the checkout this launches — is baked in at compile time by
+// scripts/make-app.js, which passes -DPROJ=... for wherever it is being run
+// from. Renaming or moving the project therefore only needs `npm run app`
+// again, with no source edit; the fallback below just keeps a bare `clang
+// launch.c` compiling.
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-#define PROJ "/Users/quipo/Desktop/main/cstudy"
+#ifndef PROJ
+#define PROJ "/Users/quipo/Desktop/main/lang"
+#endif
 
 int main(void) {
     const char *home = getenv("HOME");
     char log[1024];
-    snprintf(log, sizeof log, "%s/Library/Logs/cstudy-launch.log",
+    snprintf(log, sizeof log, "%s/Library/Logs/lang-launch.log",
              home ? home : "/tmp");
 
     freopen(log, "a", stdout);
@@ -29,7 +35,7 @@ int main(void) {
     setenv("PATH", "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", 1);
 
     if (chdir(PROJ) != 0) {
-        perror("cstudy: chdir " PROJ);
+        perror("lang: chdir " PROJ);
         return 1;
     }
 
@@ -37,11 +43,11 @@ int main(void) {
     system("node build.js");
 
     // Deliberately wait on Electron rather than exec'ing into it: this process
-    // is the one macOS identifies as CStudy.app, and qcommand focuses an already
+    // is the one macOS identifies as Lang.app, and qcommand focuses an already
     // running app by finding that process and then walking to the descendant
     // that owns a window. Exec'ing would erase that identity, so qcommand would
-    // never find CStudy and would launch a duplicate copy every time.
+    // never find Lang and would launch a duplicate copy every time.
     int rc = system(PROJ "/node_modules/.bin/electron .");
-    if (rc != 0) fprintf(stderr, "cstudy: electron exited with status %d\n", rc);
+    if (rc != 0) fprintf(stderr, "lang: electron exited with status %d\n", rc);
     return rc == 0 ? 0 : 1;
 }

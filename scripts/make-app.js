@@ -1,6 +1,8 @@
-// Builds ~/Applications/CStudy.app — a tiny compiled launcher that chdirs into
-// this project and execs Electron. Rerun after moving the project (the path is
-// baked into launcher/launch.c) or after changing the icon.
+// Builds ~/Applications/Lang.app — a tiny compiled launcher that chdirs into
+// this project and runs Electron. The launcher needs the project's absolute
+// path, which is taken from wherever this script is running rather than written
+// down anywhere, so rerunning it is all that moving or renaming the project
+// requires. Rerun after changing the icon too.
 
 const fs = require('fs');
 const os = require('os');
@@ -10,17 +12,17 @@ const { execFileSync } = require('child_process');
 const makeIcon = require('./make-icon');
 
 const PROJ = path.join(__dirname, '..');
-const APP = path.join(os.homedir(), 'Applications', 'CStudy.app');
+const APP = path.join(os.homedir(), 'Applications', 'Lang.app');
 
 const PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>CStudy</string>
-  <key>CFBundleDisplayName</key><string>CStudy</string>
-  <key>CFBundleIdentifier</key><string>com.quipo.cstudy.launcher</string>
-  <key>CFBundleVersion</key><string>0.1.0</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleName</key><string>Lang</string>
+  <key>CFBundleDisplayName</key><string>Lang</string>
+  <key>CFBundleIdentifier</key><string>com.quipo.lang.launcher</string>
+  <key>CFBundleVersion</key><string>0.2.0</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>launch</string>
   <key>CFBundleIconFile</key><string>appicon</string>
@@ -39,6 +41,7 @@ fs.writeFileSync(path.join(APP, 'Contents', 'Info.plist'), PLIST);
 console.log('make-app: compiling launcher');
 execFileSync('clang', [
   '-O2', '-arch', 'arm64', '-arch', 'x86_64',
+  `-DPROJ="${path.resolve(PROJ)}"`,
   '-o', path.join(APP, 'Contents', 'MacOS', 'launch'),
   path.join(PROJ, 'launcher', 'launch.c'),
 ], { stdio: 'inherit' });

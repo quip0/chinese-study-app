@@ -16,6 +16,7 @@ const BG_BOT = hex('#1d2021');
 const GRID   = hex('#fb4934');   // the printed grid is traditionally red
 const STROKE = hex('#ebdbb2');
 const ACCENT = hex('#fabd2f');
+const KNOWN  = hex('#b8bb26');
 
 // Geometry in 0..1 units of the icon square.
 const PAD = 0.055, R = 0.20;
@@ -37,14 +38,18 @@ function inRoundRect(x, y, x0, y0, x1, y1, r) {
   return dx * dx + dy * dy <= r * r;
 }
 
-// 十 — the character for "ten", the simplest thing that reads as a hanzi and
-// sits naturally in the grid. Horizontal drawn slightly high, as in writing.
+// 三 — "three", for the three languages, drawn in the three status colors so
+// the strokes double as the coverage bars the app is made of. Its real stroke
+// proportions (short middle, long base) are what keep it reading as a character
+// rather than as a generic bar chart.
 const MID = (G0 + G1) / 2;
-const HY = MID - 0.02;
+const X0 = G0 + 0.070, X1 = G1 - 0.070;
+const SPAN = X1 - X0;
 const STROKES = [
-  [G0 + 0.075, HY, G1 - 0.075, HY],          // 一 horizontal
-  [MID, G0 + 0.055, MID, G1 - 0.055],        // 丨 vertical
-];
+  [MID - 0.125, 0.82, STROKE],
+  [MID + 0.005, 0.56, ACCENT],
+  [MID + 0.135, 1.00, KNOWN],
+].map(([y, frac, color]) => [X0, y, X0 + SPAN * frac, y, color]);
 
 // Returns [r,g,b,a] at a point in 0..1 space.
 function sample(x, y) {
@@ -56,8 +61,8 @@ function sample(x, y) {
   const inBox = x >= G0 && x <= G1 && y >= G0 && y <= G1;
 
   // Brush strokes sit on top of the grid.
-  for (const [ax, ay, bx, by] of STROKES) {
-    if (distSeg(x, y, ax, ay, bx, by) < SW) return [...STROKE, 255];
+  for (const [ax, ay, bx, by, color] of STROKES) {
+    if (distSeg(x, y, ax, ay, bx, by) < SW) return [...color, 255];
   }
 
   if (inBox) {
@@ -146,7 +151,7 @@ function crc32(buf) {
 
 // Builds an .icns at `out`. Returns out.
 module.exports = function makeIcon(out) {
-  const set = fs.mkdtempSync(path.join(os.tmpdir(), 'cstudy-icon-')) + '/icon.iconset';
+  const set = fs.mkdtempSync(path.join(os.tmpdir(), 'lang-icon-')) + '/icon.iconset';
   fs.mkdirSync(set);
   for (const base of [16, 32, 128, 256, 512]) {
     fs.writeFileSync(path.join(set, `icon_${base}x${base}.png`), png(base, render(base)));

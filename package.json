@@ -1,7 +1,7 @@
 {
-  "name": "cstudy",
-  "version": "0.1.0",
-  "description": "Coverage tracker for the 3000 most common Chinese characters",
+  "name": "lang",
+  "version": "0.2.0",
+  "description": "Coverage tracker for the 3000 commonest Chinese characters, French words and Japanese words",
   "main": "main.js",
   "scripts": {
     "build": "node build.js",
